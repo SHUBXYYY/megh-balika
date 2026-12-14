@@ -8,7 +8,7 @@ import SareeExpert from "@/components/SareeExpert";
 import { blogPosts, type BlogPost } from "./Blog";
 import Seo, { breadcrumbLd, SITE_URL } from "@/components/Seo";
 import ArticleProse from "@/components/ArticleProse";
-import { blogSlugCandidates, fetchPublishedBlogPost, findBlogPostBySlug, type CmsBlogPost, type BlogPostResolutionStatus } from "@/lib/blog";
+import { blogSlugCandidates, fetchPublishedBlogPost, findBlogPostBySlug, getBlogPrerenderData, type CmsBlogPost, type BlogPostResolutionStatus } from "@/lib/blog";
 
 type BlogDetailResult = {
   key: string;
@@ -21,24 +21,35 @@ const BlogDetail = () => {
   const { pathname } = useLocation();
   const slugCandidates = blogSlugCandidates(pathname);
   const slugKey = slugCandidates.join("|");
-  const [result, setResult] = useState<BlogDetailResult>({ key: "", post: null, status: "loading" });
+  const initialPost = getBlogPrerenderData()?.blogPost;
+  const initialMatch = initialPost ? findBlogPostBySlug([initialPost], slugCandidates) : null;
+  const [result, setResult] = useState<BlogDetailResult>(() => ({
+    key: slugKey,
+    post: initialMatch,
+    status: initialMatch ? "ready" : "loading",
+  }));
 
   useEffect(() => {
     let active = true;
     const candidates = slugKey ? slugKey.split("|") : [];
     const fallbackPost = findBlogPostBySlug(blogPosts, candidates);
-    setResult({ key: slugKey, post: null, status: "loading" });
+    const prerenderedPost = getBlogPrerenderData()?.blogPost;
+    const prerenderedMatch = prerenderedPost ? findBlogPostBySlug([prerenderedPost], candidates) : null;
+    if (!fallbackPost && !prerenderedMatch) {
+      setResult({ key: slugKey, post: null, status: "loading" });
+    }
 
     fetchPublishedBlogPost(candidates).then(({ data, error }) => {
       if (!active) return;
       setResult({
         key: slugKey,
-        post: data ?? fallbackPost,
-        status: data || fallbackPost ? "ready" : error ? "error" : "missing",
+        post: data ?? fallbackPost ?? prerenderedMatch,
+        status: data || fallbackPost || prerenderedMatch ? "ready" : error ? "error" : "missing",
       });
     }).catch(() => {
       if (!active) return;
-      setResult({ key: slugKey, post: fallbackPost, status: fallbackPost ? "ready" : "error" });
+      const post = fallbackPost ?? prerenderedMatch;
+      setResult({ key: slugKey, post, status: post ? "ready" : "error" });
     });
     return () => {
       active = false;

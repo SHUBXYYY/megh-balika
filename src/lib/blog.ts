@@ -2,6 +2,11 @@ import { supabase } from "@/integrations/supabase/client";
 
 export type BlogPostResolutionStatus = "ready" | "missing" | "error";
 
+export type BlogPrerenderData = {
+  blogPosts?: CmsBlogPost[];
+  blogPost?: CmsBlogPost;
+};
+
 export type CmsBlogPost = {
   id: string;
   slug: string;
@@ -16,6 +21,11 @@ export type CmsBlogPost = {
   metaTitle?: string;
   metaDescription?: string;
 };
+
+export function getBlogPrerenderData() {
+  return (globalThis as typeof globalThis & { __MEGH_PRERENDER_DATA__?: BlogPrerenderData })
+    .__MEGH_PRERENDER_DATA__;
+}
 
 type BlogRow = {
   id: string;
@@ -93,11 +103,16 @@ export function mergePublishedBlogPosts(
   publishedPosts: CmsBlogPost[],
   fallbackPosts: CmsBlogPost[],
 ) {
-  const postsBySlug = new Map(fallbackPosts.map((post) => [post.slug, post]));
+  const postsBySlug = new Map(
+    fallbackPosts.map((post) => [normalizeBlogSlug(post.slug), { ...post, slug: normalizeBlogSlug(post.slug) }]),
+  );
 
   // CMS entries take precedence for a matching slug, while unrelated legacy
   // articles remain available in the public journal.
-  for (const post of publishedPosts) postsBySlug.set(post.slug, post);
+  for (const post of publishedPosts) {
+    const slug = normalizeBlogSlug(post.slug);
+    if (slug) postsBySlug.set(slug, { ...post, slug });
+  }
 
   return [...postsBySlug.values()].sort(
     (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime(),

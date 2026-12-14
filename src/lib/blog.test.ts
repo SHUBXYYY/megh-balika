@@ -34,6 +34,17 @@ describe("public blog listing", () => {
     expect(posts[0]?.title).toBe("Updated article");
   });
 
+  it("merges matching CMS and fallback slugs without case-sensitive duplicates", () => {
+    const legacy = article("15", "best-traditional-fabrics-for-premium-boutiques", "2026-08-28");
+    const published = { ...legacy, id: "cms-id", slug: "BEST-TRADITIONAL-FABRICS-FOR-PREMIUM-BOUTIQUES", title: "CMS version" };
+
+    const posts = mergePublishedBlogPosts([published], [legacy]);
+
+    expect(posts).toHaveLength(1);
+    expect(posts[0]?.slug).toBe("best-traditional-fabrics-for-premium-boutiques");
+    expect(posts[0]?.title).toBe("CMS version");
+  });
+
   it("detects a slug already used by an existing article", () => {
     expect(hasDuplicateBlogSlug("best-traditional-fabrics-for-premium-boutiques", [
       "best-traditional-fabrics-for-premium-boutiques",

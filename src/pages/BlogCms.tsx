@@ -6,7 +6,7 @@ import MenuOverlay from "@/components/MenuOverlay";
 import Footer from "@/components/Footer";
 import SareeExpert from "@/components/SareeExpert";
 import Seo, { breadcrumbLd } from "@/components/Seo";
-import { fetchPublishedBlogPosts, formatBlogDate, mergePublishedBlogPosts, type CmsBlogPost } from "@/lib/blog";
+import { fetchPublishedBlogPosts, formatBlogDate, getBlogPrerenderData, mergePublishedBlogPosts, type CmsBlogPost } from "@/lib/blog";
 import { blogPosts } from "./Blog";
 
 const BLOG_DESCRIPTION =
@@ -29,7 +29,9 @@ const legacyPosts: CmsBlogPost[] = blogPosts.map((post) => ({
 
 export default function BlogCms() {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [posts, setPosts] = useState<CmsBlogPost[]>([]);
+  const [posts, setPosts] = useState<CmsBlogPost[]>(() =>
+    mergePublishedBlogPosts(getBlogPrerenderData()?.blogPosts ?? [], legacyPosts),
+  );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -39,6 +41,11 @@ export default function BlogCms() {
       if (!active) return;
       if (fetchError) setError("The journal is temporarily unavailable. Please try again shortly.");
       setPosts(mergePublishedBlogPosts(data, legacyPosts));
+      setLoading(false);
+    }).catch(() => {
+      if (!active) return;
+      setError("The journal is temporarily unavailable. Please try again shortly.");
+      setPosts(mergePublishedBlogPosts([], legacyPosts));
       setLoading(false);
     });
     return () => {
