@@ -7,3 +7,4 @@
 - [ ] Verify blog SEO, all site links, contact/enquiry flows, console errors, tests, and build status
 - [ ] Publish one polished English saree article with a suitable photo
 - [ ] Remove 9088917626 from active website content and any remaining visible media
+- [ ] Add all 51 saree designs from the uploaded PDF to a public Banarasi section with images and listed prices
